@@ -1,0 +1,101 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CLIENT
+  SEO
+}
+
+enum PageType {
+  STANDARD
+  LANDING
+}
+
+model users {
+  id           String        @id @default(uuid())
+  name         String
+  email        String        @unique
+  password     String
+  role         UserRole      @default(CLIENT)
+  mediaRecords MediaRecord[]
+  posts        Post[]
+  activityLogs ActivityLog[]
+}
+
+model pages {
+  id            String    @id @default(uuid())
+  title         String
+  slug          String    @unique
+  type          PageType  @default(STANDARD)
+  contentBlocks Json?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  seo           seo?
+}
+
+model seo {
+  id             String  @id @default(uuid())
+  pageId         String? @unique
+  page           pages?  @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  postId         String? @unique
+  post           Post?   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  metaTitle      String?
+  metaDescription String?
+  ogTitle        String?
+  ogDescription  String?
+  canonical      String?
+  noIndex        Boolean @default(false)
+}
+
+model MediaRecord {
+  id         String   @id @default(uuid())
+  fileName   String
+  url        String
+  sizeBytes  Int
+  role       UserRole
+  uploadedBy String
+  user       users    @relation(fields: [uploadedBy], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+}
+
+model Post {
+  id            String    @id @default(uuid())
+  title         String
+  slug          String    @unique
+  content       String    @db.Text
+  excerpt       String?   @db.Text
+  featuredImage String?
+  published     Boolean   @default(false)
+  publishedAt   DateTime?
+  authorId      String
+  author        users     @relation(fields: [authorId], references: [id])
+  categoryId    String?
+  category      Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  seo           seo?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Category {
+  id        String   @id @default(uuid())
+  name      String
+  slug      String   @unique
+  posts     Post[]
+  createdAt DateTime @default(now())
+}
+
+model ActivityLog {
+  id          String   @id @default(uuid())
+  action      String   
+  entityType  String   
+  entityTitle String   
+  userId      String
+  user        users    @relation(fields: [userId], references: [id])
+  createdAt   DateTime @default(now())
+}
